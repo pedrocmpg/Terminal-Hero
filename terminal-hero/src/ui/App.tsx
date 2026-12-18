@@ -1,24 +1,37 @@
 import React from "react";
 import { Box, Text, useApp, useInput, useStdin } from "ink";
+import { MapView } from "./MapView";
+import { useTdEngine } from "./useTdEngine";
 
 export function App() {
     const { exit } = useApp();
     const { isRawModeSupported } = useStdin();
+    const { snapshot, togglePause } = useTdEngine();
 
     useInput(
         (input) => {
             if (input === "q") exit();
+            if (input === " ") togglePause();
         },
         { isActive: Boolean(isRawModeSupported) }
     );
 
+    const status = snapshot.reachedBase
+        ? "O invasor chegou à base."
+        : snapshot.paused
+          ? "PAUSADO"
+          : "Invasor a caminho...";
+
     return (
-        <Box flexDirection="column" borderStyle="round" borderColor="cyan" paddingX={1}>
+        <Box flexDirection="column">
             <Text bold color="cyan">
                 TERMINAL HERO
             </Text>
-            <Text>Tower defense em construção.</Text>
-            <Text dimColor>[q] sair</Text>
+            <MapView snapshot={snapshot} />
+            <Text>
+                Tick {snapshot.tick} · {status}
+            </Text>
+            <Text dimColor>[espaço] pausar/retomar [q] sair</Text>
         </Box>
     );
 }
