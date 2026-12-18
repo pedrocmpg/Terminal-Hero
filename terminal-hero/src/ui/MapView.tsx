@@ -1,5 +1,7 @@
 import React from "react";
 import { Box, Text } from "ink";
+import type { Point } from "../core/map";
+import { distance } from "../core/rules";
 import type { TdSnapshot } from "../core/tdEngine";
 
 const TILES = {
@@ -8,19 +10,25 @@ const TILES = {
     entrance: { char: ">", color: "green" },
     base: { char: "B", color: "cyan" },
     enemy: { char: "&", color: "red" },
+    tower: { char: "T", color: "yellow" },
 } as const;
 
-export function MapView({ snapshot }: { snapshot: TdSnapshot }) {
-    const { width, height, path, enemy } = snapshot;
-    const onPath = new Set(path.map((p) => `${p.x},${p.y}`));
-    const entrance = path[0];
-    const base = path[path.length - 1];
+export function MapView({ snapshot, cursor }: { snapshot: TdSnapshot; cursor: Point }) {
+    const { width, height, path, enemies, towers, towerRange } = snapshot;
+    const key = (p: Point) => `${p.x},${p.y}`;
+    const onPath = new Set(path.map(key));
+    const onEnemy = new Set(enemies.map((e) => key(e.position)));
+    const onTower = new Set(towers.map(key));
+    const hovered = towers.find((t) => t.x === cursor.x && t.y === cursor.y);
+    const entrance = key(path[0]);
+    const base = key(path[path.length - 1]);
 
-    const tileAt = (x: number, y: number) => {
-        if (x === enemy.position.x && y === enemy.position.y) return TILES.enemy;
-        if (x === entrance.x && y === entrance.y) return TILES.entrance;
-        if (x === base.x && y === base.y) return TILES.base;
-        return onPath.has(`${x},${y}`) ? TILES.path : TILES.ground;
+    const tileAt = (id: string) => {
+        if (onEnemy.has(id)) return TILES.enemy;
+        if (onTower.has(id)) return TILES.tower;
+        if (id === entrance) return TILES.entrance;
+        if (id === base) return TILES.base;
+        return onPath.has(id) ? TILES.path : TILES.ground;
     };
 
     return (
@@ -28,9 +36,16 @@ export function MapView({ snapshot }: { snapshot: TdSnapshot }) {
             {Array.from({ length: height }, (_, y) => (
                 <Text key={y}>
                     {Array.from({ length: width }, (_, x) => {
-                        const tile = tileAt(x, y);
+                        const tile = tileAt(key({ x, y }));
+                        const isCursor = x === cursor.x && y === cursor.y;
+                        const inRange = hovered !== undefined && distance(hovered, { x, y }) <= towerRange;
                         return (
-                            <Text key={x} color={tile.color}>
+                            <Text
+                                key={x}
+                                color={tile.color}
+                                inverse={isCursor}
+                                backgroundColor={inRange && !isCursor ? "blue" : undefined}
+                            >
                                 {tile.char}
                             </Text>
                         );

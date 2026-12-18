@@ -1,6 +1,6 @@
 # Terminal Hero
 
-Tower defense em ASCII para o terminal, feito com TypeScript e [Ink](https://github.com/vadimdemedes/ink). Em desenvolvimento inicial: por enquanto há um mapa com caminho fixo e um invasor que anda da entrada até a base.
+Tower defense em ASCII para o terminal, feito com TypeScript e [Ink](https://github.com/vadimdemedes/ink). Em desenvolvimento inicial: há uma onda de inimigos e um tipo de torre. Impeça que os invasores derrubem a base.
 
 ## Como rodar
 
@@ -10,12 +10,17 @@ npm install
 npm run play
 ```
 
-| Tecla  | Ação             |
-|--------|------------------|
-| espaço | pausar / retomar |
-| q      | sair             |
+| Tecla  | Ação                        |
+|--------|-----------------------------|
+| setas  | mover o cursor              |
+| enter  | colocar torre               |
+| espaço | pausar / retomar            |
+| r      | reiniciar                   |
+| q      | sair                        |
 
-Mapa: `>` entrada, `B` base, `&` invasor.
+Mapa: `>` entrada, `B` base, `&` inimigo, `T` torre. Com o cursor sobre uma torre, o alcance fica destacado.
+
+Os valores de balanceamento ficam em `terminal-hero/src/core/config.ts`.
 
 ## Testes e verificações
 

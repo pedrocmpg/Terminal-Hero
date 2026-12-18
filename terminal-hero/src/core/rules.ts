@@ -1,0 +1,41 @@
+import { MAP_HEIGHT, MAP_WIDTH, PATH, type Point } from "./map";
+
+export interface Enemy {
+    id: number;
+    pathIndex: number;
+    hp: number;
+}
+
+export interface Tower {
+    x: number;
+    y: number;
+    /** Ticks que faltam para poder disparar de novo (0 = pronta). */
+    cooldown: number;
+}
+
+export type PlacementError = "fora do mapa" | "caminho" | "ocupada" | "sem dinheiro" | "partida encerrada";
+
+export function distance(a: Point, b: Point): number {
+    return Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
+}
+
+/** Inimigo vivo mais avançado no caminho dentro do alcance. */
+export function pickTarget(tower: Point, enemies: readonly Enemy[], range: number): Enemy | undefined {
+    let target: Enemy | undefined;
+    for (const enemy of enemies) {
+        if (enemy.hp <= 0 || distance(tower, PATH[enemy.pathIndex]) > range) continue;
+        if (!target || enemy.pathIndex > target.pathIndex) target = enemy;
+    }
+    return target;
+}
+
+/** Verifica só a casa; dinheiro e estado da partida são responsabilidade do engine. */
+export function checkTile({ x, y }: Point, towers: readonly Point[]): PlacementError | null {
+    if (!Number.isInteger(x) || !Number.isInteger(y) || x < 0 || x >= MAP_WIDTH || y < 0 || y >= MAP_HEIGHT) {
+        return "fora do mapa";
+    }
+    // O caminho inclui a entrada e a base.
+    if (PATH.some((p) => p.x === x && p.y === y)) return "caminho";
+    if (towers.some((t) => t.x === x && t.y === y)) return "ocupada";
+    return null;
+}
