@@ -49,10 +49,12 @@ As decisões de projeto estão em [DECISIONS.md](DECISIONS.md). Os valores de ba
 npm test
 npm run typecheck
 npm run lint   # cobre apenas arquivos .js
+npm run sim    # robôs jogam e mostram a onda alcançada por estratégia
 ```
 
 ## Estrutura
 
 - `src/core` — lógica pura do jogo (sem Ink, React ou fs)
+- `src/sim` — robôs que jogam para calibrar o balanceamento
 - `src/ui` — interface Ink
 - `src/persistence` — leitura e escrita de arquivo de save (ainda não usado)

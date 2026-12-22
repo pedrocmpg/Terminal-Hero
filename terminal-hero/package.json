@@ -7,7 +7,8 @@
     "lint": "eslint .",
     "play": "tsx src/ui/index.tsx",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "sim": "tsx src/sim/index.ts"
   },
   "dependencies": {
     "ink": "^7.1.1",

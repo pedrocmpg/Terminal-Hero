@@ -77,7 +77,7 @@ export interface GameConfig {
 
 export const DEFAULT_CONFIG: Readonly<GameConfig> = Object.freeze({
     tickMs: 500,
-    startingMoney: 100,
+    startingMoney: 150,
     baseHp: 5,
 
     towers: {
@@ -96,9 +96,9 @@ export const DEFAULT_CONFIG: Readonly<GameConfig> = Object.freeze({
             role: "golpe pesado, alcance longo",
             area: false,
             levels: [
-                { cost: 90, damage: 24, range: 5, interval: 6 },
-                { cost: 110, damage: 42, range: 6, interval: 6 },
-                { cost: 180, damage: 70, range: 7, interval: 5 },
+                { cost: 90, damage: 20, range: 5, interval: 6 },
+                { cost: 110, damage: 36, range: 6, interval: 6 },
+                { cost: 180, damage: 60, range: 6, interval: 5 },
             ],
         },
         nevoa: {
@@ -106,7 +106,7 @@ export const DEFAULT_CONFIG: Readonly<GameConfig> = Object.freeze({
             role: "atrasa todos no alcance",
             area: true,
             levels: [
-                { cost: 70, damage: 1, range: 2, interval: 4, slow: { speedPercent: 60, ticks: 4 } },
+                { cost: 60, damage: 1, range: 2, interval: 4, slow: { speedPercent: 60, ticks: 4 } },
                 { cost: 80, damage: 2, range: 3, interval: 4, slow: { speedPercent: 50, ticks: 4 } },
                 { cost: 130, damage: 4, range: 4, interval: 3, slow: { speedPercent: 40, ticks: 4 } },
             ],
@@ -116,14 +116,14 @@ export const DEFAULT_CONFIG: Readonly<GameConfig> = Object.freeze({
 
     enemies: {
         errante: { name: "Errante", cost: 1, minWave: 1, hp: 20, speed: 100, armor: 0, reward: 10 },
-        faisca: { name: "Faísca", cost: 2, minWave: 3, hp: 16, speed: 200, armor: 0, reward: 14 },
-        casca: { name: "Casca", cost: 3, minWave: 5, hp: 30, speed: 100, armor: 4, reward: 20 },
+        faisca: { name: "Faísca", cost: 2, minWave: 4, hp: 16, speed: 200, armor: 0, reward: 14 },
+        casca: { name: "Casca", cost: 3, minWave: 7, hp: 30, speed: 100, armor: 4, reward: 20 },
         bloco: { name: "Bloco", cost: 5, minWave: 7, hp: 110, speed: 50, armor: 0, reward: 32 },
     },
 
-    baseBudget: 6,
+    baseBudget: 4,
     budgetPerWave: 2,
-    hpGrowthPerWave: 0.12,
+    hpGrowthPerWave: 0.18,
     spawnInterval: 3,
     burstMinWave: 2,
     burstSize: 4,
@@ -132,7 +132,7 @@ export const DEFAULT_CONFIG: Readonly<GameConfig> = Object.freeze({
 
     firstWaveDelay: 20,
     waveDelay: 16,
-    waveBonusBase: 15,
-    waveBonusPerWave: 5,
+    waveBonusBase: 10,
+    waveBonusPerWave: 4,
     maxWaves: Infinity,
 });
