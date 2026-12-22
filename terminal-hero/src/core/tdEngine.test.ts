@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { MAP_HEIGHT, MAP_WIDTH, PATH } from "./map";
 import { distance, pickTarget } from "./rules";
-import { TdEngine } from "./tdEngine";
+import type { TdEngine } from "./tdEngine";
+import { classicMatch } from "./testing/classicMatch";
 
 function run(engine: TdEngine, ticks: number): void {
     for (let i = 0; i < ticks; i++) engine.tick();
@@ -30,7 +31,7 @@ describe("caminho", () => {
 
 describe("colocar torre", () => {
     it("desconta o dinheiro", () => {
-        const engine = new TdEngine();
+        const engine = classicMatch();
         expect(engine.placeTower(3, 2)).toEqual({ ok: true });
         expect(engine.getSnapshot().money).toBe(50);
         expect(engine.getSnapshot().towers).toHaveLength(1);
@@ -43,14 +44,14 @@ describe("colocar torre", () => {
         ["caminho", PATH[0].x, PATH[0].y],
         ["caminho", PATH[PATH.length - 1].x, PATH[PATH.length - 1].y],
     ])("rejeita %s em (%i, %i) sem cobrar", (reason, x, y) => {
-        const engine = new TdEngine();
+        const engine = classicMatch();
         expect(engine.placeTower(x, y)).toEqual({ ok: false, reason });
         expect(engine.getSnapshot().money).toBe(100);
         expect(engine.getSnapshot().towers).toHaveLength(0);
     });
 
     it("rejeita casa ocupada e saldo insuficiente", () => {
-        const engine = new TdEngine();
+        const engine = classicMatch();
         engine.placeTower(3, 2);
         expect(engine.placeTower(3, 2)).toEqual({ ok: false, reason: "ocupada" });
         expect(engine.getSnapshot().money).toBe(50);
@@ -76,21 +77,21 @@ describe("torres", () => {
     });
 
     it("atiram no mais avançado durante o jogo", () => {
-        const engine = new TdEngine({ enemyHp: 1000 });
+        const engine = classicMatch({ enemyHp: 1000 });
         engine.placeTower(3, 2);
         run(engine, 5); // o segundo inimigo surge no tick 4
         expect(hps(engine)).toEqual([985, 1000]);
     });
 
     it("trocam de alvo quando o mais avançado sai do alcance", () => {
-        const engine = new TdEngine({ enemyHp: 1000 });
+        const engine = classicMatch({ enemyHp: 1000 });
         engine.placeTower(0, 2); // alcança x de 0 a 3 na primeira reta
         run(engine, 5);
         expect(hps(engine)).toEqual([990, 995]);
     });
 
     it("respeitam a cadência de 2 ticks", () => {
-        const engine = new TdEngine({ enemyHp: 1000, waveSize: 1 });
+        const engine = classicMatch({ enemyHp: 1000, waveSize: 1 });
         engine.placeTower(3, 2);
         const vida = Array.from({ length: 5 }, () => {
             engine.tick();
@@ -100,7 +101,7 @@ describe("torres", () => {
     });
 
     it("dão dinheiro uma única vez por inimigo morto", () => {
-        const engine = new TdEngine({ enemyHp: 5, waveSize: 1 });
+        const engine = classicMatch({ enemyHp: 5, waveSize: 1 });
         engine.placeTower(3, 2);
         engine.placeTower(4, 2);
         engine.tick();
@@ -111,7 +112,7 @@ describe("torres", () => {
 
 describe("onda e base", () => {
     it("cria um inimigo a cada 3 ticks, até 8", () => {
-        const engine = new TdEngine();
+        const engine = classicMatch();
         const alive = () => engine.getSnapshot().enemies.length;
         run(engine, 1);
         expect(alive()).toBe(1);
@@ -125,7 +126,7 @@ describe("onda e base", () => {
     });
 
     it("tira 1 de vida quando um inimigo chega, 48 ticks depois de surgir", () => {
-        const engine = new TdEngine();
+        const engine = classicMatch();
         run(engine, 48);
         expect(engine.getSnapshot().baseHp).toBe(5);
         engine.tick();
@@ -134,7 +135,7 @@ describe("onda e base", () => {
     });
 
     it("marca derrota quando a vida da base zera e congela a partida", () => {
-        const engine = new TdEngine({ baseHp: 1 });
+        const engine = classicMatch({ baseHp: 1 });
         run(engine, 49);
         const final = engine.getSnapshot();
         expect(final.outcome).toBe("defeat");
@@ -145,7 +146,7 @@ describe("onda e base", () => {
     });
 
     it("termina em derrota sem nenhuma torre", () => {
-        const engine = new TdEngine();
+        const engine = classicMatch();
         run(engine, 60);
         expect(engine.getSnapshot().outcome).toBe("playing");
         engine.tick(); // o 5º surge no tick 13 e chega no tick 61
@@ -154,7 +155,7 @@ describe("onda e base", () => {
     });
 
     it("marca vitória quando a onda acaba com a base viva", () => {
-        const engine = new TdEngine({ baseHp: 10 }); // aguenta os 8 inimigos sem torres
+        const engine = classicMatch({ baseHp: 10 }); // aguenta os 8 inimigos sem torres
         run(engine, 69);
         expect(engine.getSnapshot().outcome).toBe("playing");
         engine.tick(); // o 8º surge no tick 22 e chega no tick 70
@@ -163,7 +164,7 @@ describe("onda e base", () => {
     });
 
     it("marca vitória quando as torres matam toda a onda", () => {
-        const engine = new TdEngine();
+        const engine = classicMatch();
         engine.placeTower(4, 0);
         engine.placeTower(4, 3);
         for (let i = 0; i < 100 && engine.getSnapshot().outcome === "playing"; i++) engine.tick();
@@ -174,7 +175,7 @@ describe("onda e base", () => {
     });
 
     it("reinicia do zero", () => {
-        const engine = new TdEngine();
+        const engine = classicMatch();
         const inicial = engine.getSnapshot();
         engine.placeTower(3, 2);
         run(engine, 20);
@@ -186,7 +187,7 @@ describe("onda e base", () => {
 
 describe("tempo", () => {
     it("não avança enquanto pausado e continua de onde parou", () => {
-        const engine = new TdEngine();
+        const engine = classicMatch();
         engine.placeTower(3, 2);
         run(engine, 5);
         engine.togglePause();
@@ -201,8 +202,8 @@ describe("tempo", () => {
 
     it("usa 500ms por tick por padrão, aceita outro valor e para com stop()", () => {
         vi.useFakeTimers();
-        const padrao = new TdEngine();
-        const rapido = new TdEngine({ tickMs: 100 });
+        const padrao = classicMatch();
+        const rapido = classicMatch({ tickMs: 100 });
         padrao.start();
         rapido.start();
 

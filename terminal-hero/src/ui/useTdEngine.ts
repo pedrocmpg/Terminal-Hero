@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
-import { TdEngine, type TdSnapshot } from "../core/tdEngine";
+import type { TdEngine, TdSnapshot } from "../core/tdEngine";
 
-export function useTdEngine(): { snapshot: TdSnapshot; engine: TdEngine } {
-    const [engine] = useState(() => new TdEngine());
+/** Assina o engine e o mantém rodando enquanto o componente estiver montado. */
+export function useTdEngine(engine: TdEngine): TdSnapshot {
     const [snapshot, setSnapshot] = useState<TdSnapshot>(() => engine.getSnapshot());
 
     useEffect(() => {
@@ -14,5 +14,5 @@ export function useTdEngine(): { snapshot: TdSnapshot; engine: TdEngine } {
         };
     }, [engine]);
 
-    return { snapshot, engine };
+    return snapshot;
 }

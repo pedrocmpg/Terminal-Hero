@@ -1,6 +1,6 @@
 # Terminal Hero
 
-Tower defense em ASCII para o terminal, feito com TypeScript e [Ink](https://github.com/vadimdemedes/ink). Em desenvolvimento inicial: há uma onda de inimigos e um tipo de torre. Impeça que os invasores derrubem a base.
+Tower defense em ASCII para o terminal, feito com TypeScript e [Ink](https://github.com/vadimdemedes/ink). Em desenvolvimento inicial: as ondas de inimigos não têm fim e ficam cada vez mais fortes. Aguente o máximo que puder.
 
 ## Como rodar
 
@@ -8,6 +8,7 @@ Tower defense em ASCII para o terminal, feito com TypeScript e [Ink](https://git
 cd terminal-hero
 npm install
 npm run play
+npm run play -- --seed 42   # repete uma partida (0 a 999999)
 ```
 
 | Tecla  | Ação                        |
@@ -15,12 +16,14 @@ npm run play
 | setas  | mover o cursor              |
 | enter  | colocar torre               |
 | espaço | pausar / retomar            |
-| r      | reiniciar                   |
+| r      | nova partida, com outra seed |
 | q      | sair                        |
 
 Mapa: `>` entrada, `B` base, `&` inimigo, `T` torre. Com o cursor sobre uma torre, o alcance fica destacado.
 
-Os valores de balanceamento ficam em `terminal-hero/src/core/config.ts`.
+A vida da base não se recupera entre as ondas. O recorde vale só enquanto o jogo está aberto.
+
+As decisões de projeto estão em [DECISIONS.md](DECISIONS.md). Os valores de balanceamento ficam em `terminal-hero/src/core/config.ts`.
 
 ## Testes e verificações
 

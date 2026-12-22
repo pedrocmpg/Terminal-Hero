@@ -3,28 +3,21 @@ import { Box, Text } from "ink";
 import type { Point } from "../core/map";
 import { distance } from "../core/rules";
 import type { TdSnapshot } from "../core/tdEngine";
-
-const TILES = {
-    ground: { char: ".", color: "gray" },
-    path: { char: " ", color: "white" },
-    entrance: { char: ">", color: "green" },
-    base: { char: "B", color: "cyan" },
-    enemy: { char: "&", color: "red" },
-    tower: { char: "T", color: "yellow" },
-} as const;
+import { ENEMY_GLYPHS, TILES, type Glyph } from "./theme";
 
 export function MapView({ snapshot, cursor }: { snapshot: TdSnapshot; cursor: Point }) {
     const { width, height, path, enemies, towers, towerRange } = snapshot;
     const key = (p: Point) => `${p.x},${p.y}`;
     const onPath = new Set(path.map(key));
-    const onEnemy = new Set(enemies.map((e) => key(e.position)));
+    const enemyAt = new Map(enemies.map((e) => [key(e.position), e]));
     const onTower = new Set(towers.map(key));
     const hovered = towers.find((t) => t.x === cursor.x && t.y === cursor.y);
     const entrance = key(path[0]);
     const base = key(path[path.length - 1]);
 
-    const tileAt = (id: string) => {
-        if (onEnemy.has(id)) return TILES.enemy;
+    const tileAt = (id: string): Glyph => {
+        const enemy = enemyAt.get(id);
+        if (enemy) return ENEMY_GLYPHS[enemy.type];
         if (onTower.has(id)) return TILES.tower;
         if (id === entrance) return TILES.entrance;
         if (id === base) return TILES.base;

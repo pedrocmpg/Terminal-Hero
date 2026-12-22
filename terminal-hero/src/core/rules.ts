@@ -1,9 +1,15 @@
+import type { EnemyType } from "./config";
 import { MAP_HEIGHT, MAP_WIDTH, PATH, type Point } from "./map";
 
 export interface Enemy {
     id: number;
+    type: EnemyType;
+    /** Centésimos de casa percorridos desde a entrada. */
+    progress: number;
+    /** Casa atual do caminho: floor(progress / 100). */
     pathIndex: number;
     hp: number;
+    maxHp: number;
 }
 
 export interface Tower {
@@ -19,9 +25,13 @@ export function distance(a: Point, b: Point): number {
     return Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
 }
 
-/** Inimigo vivo mais avançado no caminho dentro do alcance. */
-export function pickTarget(tower: Point, enemies: readonly Enemy[], range: number): Enemy | undefined {
-    let target: Enemy | undefined;
+/** Inimigo vivo mais avançado no caminho dentro do alcance; empate fica com o que surgiu primeiro. */
+export function pickTarget<T extends Pick<Enemy, "pathIndex" | "hp">>(
+    tower: Point,
+    enemies: readonly T[],
+    range: number
+): T | undefined {
+    let target: T | undefined;
     for (const enemy of enemies) {
         if (enemy.hp <= 0 || distance(tower, PATH[enemy.pathIndex]) > range) continue;
         if (!target || enemy.pathIndex > target.pathIndex) target = enemy;

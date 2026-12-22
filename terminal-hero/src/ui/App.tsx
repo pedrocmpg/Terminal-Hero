@@ -1,15 +1,27 @@
 import React, { useState } from "react";
 import { Box, Text, useApp, useInput, useStdin } from "ink";
-import { Bar } from "./Bar";
+import { nextSeed } from "../core/rng";
+import type { TdEngine, TdSnapshot } from "../core/tdEngine";
+import { Hud } from "./Hud";
 import { MapView } from "./MapView";
 import { useTdEngine } from "./useTdEngine";
 
 const clamp = (value: number, max: number) => Math.max(0, Math.min(max - 1, value));
 
-export function App() {
+function statusText({ outcome, paused, phase, countdown, tickMs, wave }: TdSnapshot): string {
+    if (outcome === "defeat") return `DERROTA! Onda alcançada: ${wave.number} · [r] nova partida`;
+    if (outcome === "victory") return "VITÓRIA! A base resistiu · [r] nova partida";
+    const activity =
+        phase === "intermission"
+            ? `Próxima onda em ${Math.ceil((countdown * tickMs) / 1000)}s`
+            : `Onda em andamento · bônus ao concluir: $${wave.bonus}`;
+    return paused ? `PAUSADO · ${activity}` : activity;
+}
+
+export function App({ engine }: { engine: TdEngine }) {
     const { exit } = useApp();
     const { isRawModeSupported } = useStdin();
-    const { snapshot, engine } = useTdEngine();
+    const snapshot = useTdEngine(engine);
     const [cursor, setCursor] = useState({ x: 3, y: 2 });
     const [message, setMessage] = useState("");
 
@@ -23,7 +35,7 @@ export function App() {
             if (input === "q") exit();
             else if (input === " ") engine.togglePause();
             else if (input === "r") {
-                engine.restart();
+                engine.restart(nextSeed(snapshot.seed));
                 setMessage("");
             } else if (key.upArrow) move(0, -1);
             else if (key.downArrow) move(0, 1);
@@ -37,29 +49,20 @@ export function App() {
         { isActive: Boolean(isRawModeSupported) }
     );
 
-    const status = {
-        victory: "VITÓRIA! A base resistiu. [r] reinicia",
-        defeat: "DERROTA! A base caiu. [r] reinicia",
-        playing: snapshot.paused ? "PAUSADO" : "Onda em andamento...",
-    }[snapshot.outcome];
+    const statusColor = { defeat: "red", victory: "green", playing: undefined }[snapshot.outcome];
 
     return (
         <Box flexDirection="column">
-            <Text bold color="cyan">
-                TERMINAL HERO
+            <Hud snapshot={snapshot} />
+            <MapView snapshot={snapshot} cursor={cursor} />
+            <Text bold={statusColor !== undefined} color={statusColor}>
+                {statusText(snapshot)}
             </Text>
             <Text>
-                Dinheiro: <Text color="yellow">${snapshot.money}</Text> · Onda {snapshot.wave.number} · Inimigos
-                restantes: {snapshot.wave.remaining}/{snapshot.wave.total}
+                Cursor: coluna {cursor.x}, linha {cursor.y}
+                {message && ` · ${message}`}
             </Text>
-            <Box>
-                <Text>Base: </Text>
-                <Bar current={snapshot.baseHp} max={snapshot.maxBaseHp} width={10} color="green" />
-            </Box>
-            <MapView snapshot={snapshot} cursor={cursor} />
-            <Text>{status}</Text>
-            <Text>{message || " "}</Text>
-            <Text dimColor>[setas] mover [enter] torre [espaço] pausar [r] reiniciar [q] sair</Text>
+            <Text dimColor>[setas] mover [enter] torre [espaço] pausar [r] nova partida [q] sair</Text>
         </Box>
     );
 }

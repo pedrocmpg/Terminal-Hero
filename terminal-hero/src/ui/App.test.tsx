@@ -1,0 +1,97 @@
+import React from "react";
+import { cleanup, render } from "ink-testing-library";
+import { afterEach, describe, expect, it } from "vitest";
+import type { GameConfig } from "../core/config";
+import { nextSeed } from "../core/rng";
+import { classicMatch } from "../core/testing/classicMatch";
+import { App } from "./App";
+
+const KEYS = { up: "\x1b[A", down: "\x1b[B", right: "\x1b[C", left: "\x1b[D", enter: "\r" };
+
+/** Monta a UI com o relógio parado: quem avança o jogo é o teste. */
+async function open(overrides: Partial<GameConfig> & { enemyHp?: number; waveSize?: number } = {}) {
+    const engine = classicMatch({ maxWaves: Infinity, tickMs: 1_000_000, ...overrides }, 42);
+    const app = render(<App engine={engine} />);
+    const settle = () => new Promise((resolve) => setTimeout(resolve, 30));
+    await settle();
+    return {
+        engine,
+        // eslint-disable-next-line no-control-regex
+        screen: () => app.lastFrame()!.replace(/\x1b\[[0-9;]*m/g, ""),
+        press: async (...keys: string[]) => {
+            for (const key of keys) {
+                app.stdin.write(key);
+                await settle();
+            }
+        },
+        tick: async (times: number) => {
+            for (let i = 0; i < times; i++) engine.tick();
+            await settle();
+        },
+    };
+}
+
+/** Linhas do mapa, sem a borda. */
+const mapRows = (screen: string) =>
+    screen
+        .split("\n")
+        .filter((line) => line.startsWith("│"))
+        .map((line) => line.slice(1, 31));
+
+afterEach(cleanup);
+
+describe("mapa e cursor", () => {
+    it("desenha a grade 30x12 com entrada, base e inimigo", async () => {
+        const ui = await open();
+        const rows = mapRows(ui.screen());
+        expect(rows).toHaveLength(12);
+        expect(rows.every((row) => row.length === 30)).toBe(true);
+        expect(rows[1].startsWith(">       .")).toBe(true);
+        expect(rows[10].endsWith("B")).toBe(true);
+        await ui.tick(3);
+        expect(mapRows(ui.screen())[1].startsWith("> &")).toBe(true);
+    });
+
+    it("move o cursor com as setas, sem sair do mapa, e coloca a torre nele", async () => {
+        const ui = await open();
+        await ui.press(KEYS.right, KEYS.down);
+        expect(ui.screen()).toContain("Cursor: coluna 4, linha 3");
+        await ui.press(KEYS.enter);
+        expect(mapRows(ui.screen())[3][4]).toBe("T");
+        expect(ui.screen()).toContain("Torre colocada.");
+        expect(ui.screen()).toContain("$50");
+        await ui.press(KEYS.enter);
+        expect(ui.screen()).toContain("Não dá para colocar: ocupada.");
+        await ui.press(...Array<string>(6).fill(KEYS.up), ...Array<string>(6).fill(KEYS.left));
+        expect(ui.screen()).toContain("Cursor: coluna 0, linha 0");
+    });
+});
+
+describe("ondas", () => {
+    it("mostra o intervalo com contagem regressiva, seed e próxima onda", async () => {
+        const ui = await open({ firstWaveDelay: 7, tickMs: 500 * 1000 });
+        expect(ui.screen()).toContain("seed 42");
+        expect(ui.screen()).toContain("Onda 1 (fila contínua) · Inimigos restantes: 8/8");
+        expect(ui.screen()).toContain("& Errante x8");
+        expect(ui.screen()).toContain("Próxima onda em 3500s");
+        await ui.tick(1);
+        expect(ui.screen()).toContain("Próxima onda em 3000s");
+        await ui.press(" ");
+        expect(ui.screen()).toContain("PAUSADO · Próxima onda em");
+        await ui.press(" ");
+        await ui.tick(6);
+        expect(ui.screen()).toContain("Onda em andamento");
+    });
+
+    it("mostra a derrota com a onda alcançada; r troca a seed e mantém o recorde", async () => {
+        const ui = await open({ waveSize: 1, baseHp: 2 });
+        await ui.tick(200);
+        expect(ui.screen()).toContain("DERROTA! Onda alcançada: 2");
+        expect(ui.screen()).toContain("0/2");
+        await ui.press("r");
+        expect(ui.screen()).not.toContain("DERROTA");
+        expect(ui.screen()).toContain(`seed ${nextSeed(42)}`);
+        expect(ui.screen()).toContain("recorde da sessão: onda 2");
+        expect(ui.screen()).toContain("Onda 1 ");
+    });
+});
