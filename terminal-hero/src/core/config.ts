@@ -1,3 +1,21 @@
+export type TowerType = "pulso";
+
+export interface TowerLevel {
+    /** Preço para chegar a este nível: no nível 1, o de construir; nos demais, o da melhoria. */
+    cost: number;
+    damage: number;
+    /** Alcance em distância de Chebyshev: max(|dx|, |dy|), ou seja, um quadrado ao redor da torre. */
+    range: number;
+    /** Ticks entre um disparo e outro. */
+    interval: number;
+}
+
+export interface TowerDef {
+    name: string;
+    /** Índice 0 = nível 1. */
+    levels: readonly TowerLevel[];
+}
+
 export type EnemyType = "errante";
 
 export interface EnemyDef {
@@ -20,12 +38,9 @@ export interface GameConfig {
     startingMoney: number;
     baseHp: number;
 
-    towerCost: number;
-    /** Alcance em distância de Chebyshev: max(|dx|, |dy|), ou seja, um quadrado ao redor da torre. */
-    towerRange: number;
-    towerDamage: number;
-    /** Ticks entre um disparo e outro. */
-    towerFireInterval: number;
+    towers: Record<TowerType, TowerDef>;
+    /** Parte do total investido na torre que volta ao vender. */
+    sellRatio: number;
 
     enemies: Record<EnemyType, EnemyDef>;
 
@@ -57,10 +72,17 @@ export const DEFAULT_CONFIG: Readonly<GameConfig> = Object.freeze({
     startingMoney: 100,
     baseHp: 5,
 
-    towerCost: 50,
-    towerRange: 3,
-    towerDamage: 5,
-    towerFireInterval: 2,
+    towers: {
+        pulso: {
+            name: "Pulso",
+            levels: [
+                { cost: 50, damage: 5, range: 3, interval: 2 },
+                { cost: 60, damage: 9, range: 3, interval: 2 },
+                { cost: 100, damage: 12, range: 4, interval: 1 },
+            ],
+        },
+    },
+    sellRatio: 0.6,
 
     enemies: {
         errante: { name: "Errante", cost: 1, minWave: 1, hp: 20, speed: 100, reward: 10 },

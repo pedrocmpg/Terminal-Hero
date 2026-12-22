@@ -6,7 +6,7 @@ import type { TdSnapshot } from "../core/tdEngine";
 import { ENEMY_GLYPHS, TILES, type Glyph } from "./theme";
 
 export function MapView({ snapshot, cursor }: { snapshot: TdSnapshot; cursor: Point }) {
-    const { width, height, path, enemies, towers, towerRange } = snapshot;
+    const { width, height, path, enemies, towers } = snapshot;
     const key = (p: Point) => `${p.x},${p.y}`;
     const onPath = new Set(path.map(key));
     const enemyAt = new Map(enemies.map((e) => [key(e.position), e]));
@@ -31,7 +31,7 @@ export function MapView({ snapshot, cursor }: { snapshot: TdSnapshot; cursor: Po
                     {Array.from({ length: width }, (_, x) => {
                         const tile = tileAt(key({ x, y }));
                         const isCursor = x === cursor.x && y === cursor.y;
-                        const inRange = hovered !== undefined && distance(hovered, { x, y }) <= towerRange;
+                        const inRange = hovered !== undefined && distance(hovered, { x, y }) <= hovered.stats.range;
                         return (
                             <Text
                                 key={x}

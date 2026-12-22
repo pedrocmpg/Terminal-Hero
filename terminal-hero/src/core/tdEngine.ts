@@ -1,18 +1,35 @@
-import { DEFAULT_CONFIG, type EnemyType, type GameConfig } from "./config";
+import { DEFAULT_CONFIG, type EnemyType, type GameConfig, type TowerLevel, type TowerType } from "./config";
 import { MAP_HEIGHT, MAP_WIDTH, PATH, type Point } from "./map";
-import { checkTile, pickTarget, type Enemy, type PlacementError, type Tower } from "./rules";
+import {
+    checkTile,
+    pickTarget,
+    sellValue,
+    type Enemy,
+    type PlacementError,
+    type SellError,
+    type Tower,
+    type UpgradeError,
+} from "./rules";
 import { enemyHp, generateWave, waveBonus, type SpawnPattern, type Wave } from "./waves";
 
 /** "victory" só existe em partidas com `maxWaves` finito. */
 export type Outcome = "playing" | "victory" | "defeat";
+
+export interface TowerView extends Tower {
+    name: string;
+    maxLevel: number;
+    stats: TowerLevel;
+    /** Próximo nível, ou null no máximo. */
+    next: TowerLevel | null;
+    sellValue: number;
+}
 
 export interface TdSnapshot {
     width: number;
     height: number;
     path: readonly Point[];
     enemies: (Enemy & { position: Point })[];
-    towers: Tower[];
-    towerRange: number;
+    towers: TowerView[];
     money: number;
     baseHp: number;
     maxBaseHp: number;
@@ -37,7 +54,7 @@ export interface TdSnapshot {
     outcome: Outcome;
 }
 
-export type PlaceResult = { ok: true } | { ok: false; reason: PlacementError };
+export type ActionResult<Reason> = { ok: true } | { ok: false; reason: Reason };
 
 type Listener = (snapshot: TdSnapshot) => void;
 
@@ -81,8 +98,7 @@ export class TdEngine {
             height: MAP_HEIGHT,
             path: PATH,
             enemies: this.enemies.map((e) => ({ ...e, position: PATH[e.pathIndex] })),
-            towers: this.towers.map((t) => ({ ...t })),
-            towerRange: this.config.towerRange,
+            towers: this.towers.map((t) => this.viewTower(t)),
             money: this.money,
             baseHp: this.baseHp,
             maxBaseHp: this.config.baseHp,
@@ -130,14 +146,41 @@ export class TdEngine {
     }
 
     /** Permitido com o jogo pausado: é uma ação do jogador, não passagem de tempo. */
-    placeTower(x: number, y: number): PlaceResult {
+    placeTower(x: number, y: number, type: TowerType = "pulso"): ActionResult<PlacementError> {
         if (this.outcome !== "playing") return { ok: false, reason: "partida encerrada" };
         const tileError = checkTile({ x, y }, this.towers);
         if (tileError) return { ok: false, reason: tileError };
-        if (this.money < this.config.towerCost) return { ok: false, reason: "sem dinheiro" };
+        const { cost } = this.config.towers[type].levels[0];
+        if (this.money < cost) return { ok: false, reason: "sem dinheiro" };
 
-        this.money -= this.config.towerCost;
-        this.towers.push({ x, y, cooldown: 0 });
+        this.money -= cost;
+        this.towers.push({ x, y, type, level: 1, cooldown: 0 });
+        this.notify();
+        return { ok: true };
+    }
+
+    upgradeTower(x: number, y: number): ActionResult<UpgradeError> {
+        if (this.outcome !== "playing") return { ok: false, reason: "partida encerrada" };
+        const tower = this.towerAt(x, y);
+        if (!tower) return { ok: false, reason: "nenhuma torre aqui" };
+        const next = this.viewTower(tower).next;
+        if (!next) return { ok: false, reason: "nível máximo" };
+        if (this.money < next.cost) return { ok: false, reason: "sem dinheiro" };
+
+        this.money -= next.cost;
+        tower.level += 1;
+        tower.cooldown = Math.min(tower.cooldown, next.interval);
+        this.notify();
+        return { ok: true };
+    }
+
+    sellTower(x: number, y: number): ActionResult<SellError> {
+        if (this.outcome !== "playing") return { ok: false, reason: "partida encerrada" };
+        const tower = this.towerAt(x, y);
+        if (!tower) return { ok: false, reason: "nenhuma torre aqui" };
+
+        this.money += this.viewTower(tower).sellValue;
+        this.towers = this.towers.filter((t) => t !== tower);
         this.notify();
         return { ok: true };
     }
@@ -165,6 +208,22 @@ export class TdEngine {
         if (this.baseHp <= 0) this.outcome = "defeat";
         else if (this.spawned === this.wave.spawns.length && this.enemies.length === 0) this.completeWave();
         this.notify();
+    }
+
+    private towerAt(x: number, y: number): Tower | undefined {
+        return this.towers.find((t) => t.x === x && t.y === y);
+    }
+
+    private viewTower(tower: Tower): TowerView {
+        const def = this.config.towers[tower.type];
+        return {
+            ...tower,
+            name: def.name,
+            maxLevel: def.levels.length,
+            stats: def.levels[tower.level - 1],
+            next: def.levels[tower.level] ?? null,
+            sellValue: sellValue(def, tower.level, this.config.sellRatio),
+        };
     }
 
     private resetState(): void {
@@ -233,10 +292,11 @@ export class TdEngine {
         for (const tower of this.towers) {
             if (tower.cooldown > 0) continue;
 
-            const target = pickTarget(tower, this.enemies, this.config.towerRange);
+            const { damage, range, interval } = this.config.towers[tower.type].levels[tower.level - 1];
+            const target = pickTarget(tower, this.enemies, range);
             if (!target) continue;
-            target.hp -= this.config.towerDamage;
-            tower.cooldown = this.config.towerFireInterval;
+            target.hp -= damage;
+            tower.cooldown = interval;
             if (target.hp <= 0) {
                 this.enemies = this.enemies.filter((e) => e !== target);
                 this.money += this.config.enemies[target.type].reward;

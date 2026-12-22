@@ -15,6 +15,14 @@ Registro do que ficou em aberto nos pedidos e foi decidido durante a implementa�
 - **"Onda alcançada":** a onda em andamento quando a base caiu. **Recorde:** a onda mais alta que começou na sessão, contando partidas abandonadas com `r`. Fica só na memória.
 - **Vitória:** só existe com `maxWaves` finito, usado nos testes. O jogo normal não tem fim.
 
+## Etapa 4 — melhorias e venda
+
+- **Níveis:** cada tipo tem uma tabela explícita por nível (custo, dano, alcance, cadência) em `config.ts`. É mais fácil de balancear do que multiplicadores.
+- **Melhorar durante a recarga:** a recarga em curso continua, limitada à cadência do novo nível.
+- **Vender:** devolve 60% de tudo o que foi pago na torre, incluindo melhorias, arredondado para baixo. É imediato, sem confirmação.
+- **Melhorar e vender com o jogo pausado** é permitido, como colocar. Depois da derrota, não.
+- **Seleção:** a torre selecionada é a que está sob o cursor, sem modo de seleção separado.
+
 ## Testes
 
 - **Testes da etapa 2:** todas as asserções foram mantidas. Mudou só a construção: `new TdEngine(...)` virou `classicMatch(...)`, que fixa os valores e a onda única da etapa 2. Sem isso, "vitória após a onda única" não existiria mais e cada ajuste de balanceamento quebraria os testes de regra.

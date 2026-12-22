@@ -4,6 +4,7 @@ import { nextSeed } from "../core/rng";
 import type { TdEngine, TdSnapshot } from "../core/tdEngine";
 import { Hud } from "./Hud";
 import { MapView } from "./MapView";
+import { TowerPanel } from "./TowerPanel";
 import { useTdEngine } from "./useTdEngine";
 
 const clamp = (value: number, max: number) => Math.max(0, Math.min(max - 1, value));
@@ -44,17 +45,27 @@ export function App({ engine }: { engine: TdEngine }) {
             else if (key.return) {
                 const result = engine.placeTower(cursor.x, cursor.y);
                 setMessage(result.ok ? "Torre colocada." : `Não dá para colocar: ${result.reason}.`);
+            } else if (input === "u") {
+                const result = engine.upgradeTower(cursor.x, cursor.y);
+                setMessage(result.ok ? "Torre melhorada." : `Não dá para melhorar: ${result.reason}.`);
+            } else if (input === "v") {
+                const result = engine.sellTower(cursor.x, cursor.y);
+                setMessage(result.ok ? "Torre vendida." : `Não dá para vender: ${result.reason}.`);
             }
         },
         { isActive: Boolean(isRawModeSupported) }
     );
 
+    const selected = snapshot.towers.find((t) => t.x === cursor.x && t.y === cursor.y);
     const statusColor = { defeat: "red", victory: "green", playing: undefined }[snapshot.outcome];
 
     return (
         <Box flexDirection="column">
             <Hud snapshot={snapshot} />
-            <MapView snapshot={snapshot} cursor={cursor} />
+            <Box>
+                <MapView snapshot={snapshot} cursor={cursor} />
+                <TowerPanel tower={selected} money={snapshot.money} />
+            </Box>
             <Text bold={statusColor !== undefined} color={statusColor}>
                 {statusText(snapshot)}
             </Text>
@@ -62,7 +73,8 @@ export function App({ engine }: { engine: TdEngine }) {
                 Cursor: coluna {cursor.x}, linha {cursor.y}
                 {message && ` · ${message}`}
             </Text>
-            <Text dimColor>[setas] mover [enter] torre [espaço] pausar [r] nova partida [q] sair</Text>
+            <Text dimColor>[setas] mover [enter] torre [u] melhorar [v] vender</Text>
+            <Text dimColor>[espaço] pausar [r] nova partida [q] sair</Text>
         </Box>
     );
 }

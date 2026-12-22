@@ -14,10 +14,17 @@ export function classicConfig({
         tickMs: 500,
         startingMoney: 100,
         baseHp: 5,
-        towerCost: 50,
-        towerRange: 3,
-        towerDamage: 5,
-        towerFireInterval: 2,
+        towers: {
+            pulso: {
+                name: "Pulso",
+                levels: [
+                    { cost: 50, damage: 5, range: 3, interval: 2 },
+                    { cost: 60, damage: 8, range: 4, interval: 2 },
+                    { cost: 90, damage: 12, range: 5, interval: 1 },
+                ],
+            },
+        },
+        sellRatio: 0.6,
         enemies: {
             errante: { name: "Errante", cost: 1, minWave: 1, hp: enemyHp, speed: 100, reward: 10 },
         },

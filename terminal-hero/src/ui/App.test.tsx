@@ -67,6 +67,40 @@ describe("mapa e cursor", () => {
     });
 });
 
+describe("painel da torre selecionada", () => {
+    it("mostra nível, atributos, ganho da melhoria e valor de venda", async () => {
+        const ui = await open({ startingMoney: 1000 });
+        expect(ui.screen()).toContain("Nenhuma torre sob o cursor");
+        await ui.press(KEYS.enter);
+        expect(ui.screen()).toContain("Pulso nível 1/3");
+        expect(ui.screen()).toContain("Dano: 5 → 8");
+        expect(ui.screen()).toContain("Alcance: 3 → 4");
+        expect(ui.screen()).toContain("Dispara a cada: 2 ticks");
+        expect(ui.screen()).toContain("[u] melhorar: $60");
+        expect(ui.screen()).toContain("[v] vender: $30");
+        await ui.press(KEYS.right);
+        expect(ui.screen()).toContain("Nenhuma torre sob o cursor");
+    });
+
+    it("melhora até o máximo e vende pelas teclas", async () => {
+        const ui = await open({ startingMoney: 1000 });
+        await ui.press(KEYS.enter, "u");
+        expect(ui.screen()).toContain("Pulso nível 2/3");
+        expect(ui.screen()).toContain("Dispara a cada: 2 → 1 ticks");
+        await ui.press("u");
+        expect(ui.screen()).toContain("Pulso nível 3/3");
+        expect(ui.screen()).toContain("nível máximo");
+        await ui.press("u");
+        expect(ui.screen()).toContain("Não dá para melhorar: nível máximo.");
+        await ui.press("v");
+        expect(ui.screen()).toContain("Torre vendida.");
+        expect(ui.screen()).toContain("$920");
+        expect(mapRows(ui.screen())[2][3]).toBe(".");
+        await ui.press("v");
+        expect(ui.screen()).toContain("Não dá para vender: nenhuma torre aqui.");
+    });
+});
+
 describe("ondas", () => {
     it("mostra o intervalo com contagem regressiva, seed e próxima onda", async () => {
         const ui = await open({ firstWaveDelay: 7, tickMs: 500 * 1000 });

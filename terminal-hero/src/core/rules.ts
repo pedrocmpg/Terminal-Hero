@@ -1,4 +1,4 @@
-import type { EnemyType } from "./config";
+import type { EnemyType, TowerDef, TowerType } from "./config";
 import { MAP_HEIGHT, MAP_WIDTH, PATH, type Point } from "./map";
 
 export interface Enemy {
@@ -15,11 +15,22 @@ export interface Enemy {
 export interface Tower {
     x: number;
     y: number;
+    type: TowerType;
+    /** De 1 até a quantidade de níveis do tipo. */
+    level: number;
     /** Ticks que faltam para poder disparar de novo (0 = pronta). */
     cooldown: number;
 }
 
 export type PlacementError = "fora do mapa" | "caminho" | "ocupada" | "sem dinheiro" | "partida encerrada";
+export type UpgradeError = "nenhuma torre aqui" | "nível máximo" | "sem dinheiro" | "partida encerrada";
+export type SellError = "nenhuma torre aqui" | "partida encerrada";
+
+/** Valor de venda: parte de tudo o que foi pago na torre, arredondada para baixo. */
+export function sellValue(def: TowerDef, level: number, ratio: number): number {
+    const invested = def.levels.slice(0, level).reduce((sum, l) => sum + l.cost, 0);
+    return Math.floor(invested * ratio);
+}
 
 export function distance(a: Point, b: Point): number {
     return Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
