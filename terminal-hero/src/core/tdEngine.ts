@@ -1,7 +1,10 @@
 import { DEFAULT_CONFIG, type EnemyType, type GameConfig, type TowerLevel, type TowerType } from "./config";
 import { MAP_HEIGHT, MAP_WIDTH, PATH, type Point } from "./map";
 import {
+    applySlow,
     checkTile,
+    damageAfterArmor,
+    distance,
     pickTarget,
     sellValue,
     type Enemy,
@@ -30,6 +33,8 @@ export interface TdSnapshot {
     path: readonly Point[];
     enemies: (Enemy & { position: Point })[];
     towers: TowerView[];
+    /** Tipos de torre à venda. */
+    shop: GameConfig["towers"];
     money: number;
     baseHp: number;
     maxBaseHp: number;
@@ -99,6 +104,7 @@ export class TdEngine {
             path: PATH,
             enemies: this.enemies.map((e) => ({ ...e, position: PATH[e.pathIndex] })),
             towers: this.towers.map((t) => this.viewTower(t)),
+            shop: this.config.towers,
             money: this.money,
             baseHp: this.baseHp,
             maxBaseHp: this.config.baseHp,
@@ -264,7 +270,9 @@ export class TdEngine {
 
     private moveEnemies(): void {
         for (const enemy of this.enemies) {
-            enemy.progress += this.config.enemies[enemy.type].speed;
+            const { speed } = this.config.enemies[enemy.type];
+            enemy.progress += enemy.slowTicks > 0 ? Math.floor((speed * enemy.slowPercent) / 100) : speed;
+            if (enemy.slowTicks > 0) enemy.slowTicks -= 1;
             enemy.pathIndex = Math.floor(enemy.progress / 100);
         }
         const arrived = this.enemies.filter((e) => e.pathIndex >= PATH.length - 1).length;
@@ -277,7 +285,16 @@ export class TdEngine {
         while (this.spawned < spawns.length && spawns[this.spawned].at <= this.waveTick) {
             const { type } = spawns[this.spawned];
             const hp = enemyHp(type, number, this.config);
-            this.enemies.push({ id: this.nextEnemyId, type, progress: 0, pathIndex: 0, hp, maxHp: hp });
+            this.enemies.push({
+                id: this.nextEnemyId,
+                type,
+                progress: 0,
+                pathIndex: 0,
+                hp,
+                maxHp: hp,
+                slowPercent: 100,
+                slowTicks: 0,
+            });
             this.nextEnemyId += 1;
             this.spawned += 1;
         }
@@ -291,16 +308,25 @@ export class TdEngine {
     private fireTowers(): void {
         for (const tower of this.towers) {
             if (tower.cooldown > 0) continue;
+            const { area, levels } = this.config.towers[tower.type];
+            const stats = levels[tower.level - 1];
+            const targets = area
+                ? this.enemies.filter((e) => distance(tower, PATH[e.pathIndex]) <= stats.range)
+                : [pickTarget(tower, this.enemies, stats.range)].filter((e) => e !== undefined);
+            if (targets.length === 0) continue;
 
-            const { damage, range, interval } = this.config.towers[tower.type].levels[tower.level - 1];
-            const target = pickTarget(tower, this.enemies, range);
-            if (!target) continue;
-            target.hp -= damage;
-            tower.cooldown = interval;
-            if (target.hp <= 0) {
-                this.enemies = this.enemies.filter((e) => e !== target);
-                this.money += this.config.enemies[target.type].reward;
-            }
+            tower.cooldown = stats.interval;
+            for (const target of targets) this.hit(target, stats);
+        }
+    }
+
+    private hit(target: Enemy, { damage, slow }: TowerLevel): void {
+        const { armor, reward } = this.config.enemies[target.type];
+        target.hp -= damageAfterArmor(damage, armor);
+        if (slow) applySlow(target, slow);
+        if (target.hp <= 0) {
+            this.enemies = this.enemies.filter((e) => e !== target);
+            this.money += reward;
         }
     }
 

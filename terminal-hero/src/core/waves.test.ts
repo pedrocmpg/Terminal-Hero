@@ -4,7 +4,7 @@ import { MAX_SEED, nextSeed } from "./rng";
 import { classicConfig } from "./testing/classicMatch";
 import { enemyHp, generateWave, waveBonus, waveBudget } from "./waves";
 
-const enemy = (cost: number, minWave: number): EnemyDef => ({ name: "x", cost, minWave, hp: 20, speed: 100, reward: 1 });
+const enemy = (cost: number, minWave: number): EnemyDef => ({ name: "x", cost, minWave, hp: 20, speed: 100, armor: 0, reward: 1 });
 
 const config = classicConfig({
     enemies: { errante: enemy(2, 1), medio: enemy(3, 4), caro: enemy(7, 9) } as unknown as GameConfig["enemies"],

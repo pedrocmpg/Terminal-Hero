@@ -10,6 +10,9 @@ export interface Enemy {
     pathIndex: number;
     hp: number;
     maxHp: number;
+    /** Lentidão ativa: porcentagem da velocidade normal e ticks restantes (0 = sem efeito). */
+    slowPercent: number;
+    slowTicks: number;
 }
 
 export interface Tower {
@@ -48,6 +51,21 @@ export function pickTarget<T extends Pick<Enemy, "pathIndex" | "hp">>(
         if (!target || enemy.pathIndex > target.pathIndex) target = enemy;
     }
     return target;
+}
+
+/** Dano após a armadura; todo disparo tira pelo menos 1. */
+export function damageAfterArmor(damage: number, armor: number): number {
+    return Math.max(1, damage - armor);
+}
+
+/** Lentidões não se somam: vale a mais forte, com a duração renovada. */
+export function applySlow(
+    enemy: Pick<Enemy, "slowPercent" | "slowTicks">,
+    slow: { speedPercent: number; ticks: number }
+): void {
+    const active = enemy.slowTicks > 0;
+    enemy.slowPercent = active ? Math.min(enemy.slowPercent, slow.speedPercent) : slow.speedPercent;
+    enemy.slowTicks = Math.max(enemy.slowTicks, slow.ticks);
 }
 
 /** Verifica só a casa; dinheiro e estado da partida são responsabilidade do engine. */

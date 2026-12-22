@@ -14,6 +14,7 @@ npm run play -- --seed 42   # repete uma partida (0 a 999999)
 | Tecla  | Ação                        |
 |--------|-----------------------------|
 | setas  | mover o cursor              |
+| 1 a 3  | escolher o tipo de torre    |
 | enter  | colocar torre               |
 | u      | melhorar a torre no cursor  |
 | v      | vender a torre no cursor    |
@@ -21,7 +22,22 @@ npm run play -- --seed 42   # repete uma partida (0 a 999999)
 | r      | nova partida, com outra seed |
 | q      | sair                        |
 
-Mapa: `>` entrada, `B` base, `&` inimigo, `T` torre. Com o cursor sobre uma torre, o alcance fica destacado e um painel mostra os atributos, o próximo nível (até 3) e o valor de venda.
+Mapa: `>` entrada, `B` base.
+
+| Torre       | Papel                                        |
+|-------------|----------------------------------------------|
+| `P` Pulso   | tiro rápido, alcance curto                   |
+| `M` Marreta | golpe pesado e lento, alcance longo          |
+| `N` Névoa   | atrasa todos os inimigos no alcance          |
+
+| Inimigo     | Característica                               |
+|-------------|----------------------------------------------|
+| `&` Errante | básico                                       |
+| `*` Faísca  | anda duas casas por vez, pouca vida          |
+| `@` Casca   | armadura que desconta de cada disparo        |
+| `#` Bloco   | lento, muita vida                            |
+
+Com o cursor sobre uma torre, o alcance fica destacado e um painel mostra os atributos, o próximo nível (até 3) e o valor de venda.
 
 A vida da base não se recupera entre as ondas. O recorde vale só enquanto o jogo está aberto.
 

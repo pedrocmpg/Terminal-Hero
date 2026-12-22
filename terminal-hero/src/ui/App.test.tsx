@@ -3,7 +3,7 @@ import { cleanup, render } from "ink-testing-library";
 import { afterEach, describe, expect, it } from "vitest";
 import type { GameConfig } from "../core/config";
 import { nextSeed } from "../core/rng";
-import { classicMatch } from "../core/testing/classicMatch";
+import { classicConfig, classicMatch } from "../core/testing/classicMatch";
 import { App } from "./App";
 
 const KEYS = { up: "\x1b[A", down: "\x1b[B", right: "\x1b[C", left: "\x1b[D", enter: "\r" };
@@ -57,13 +57,42 @@ describe("mapa e cursor", () => {
         await ui.press(KEYS.right, KEYS.down);
         expect(ui.screen()).toContain("Cursor: coluna 4, linha 3");
         await ui.press(KEYS.enter);
-        expect(mapRows(ui.screen())[3][4]).toBe("T");
+        expect(mapRows(ui.screen())[3][4]).toBe("P");
         expect(ui.screen()).toContain("Torre colocada.");
         expect(ui.screen()).toContain("$50");
         await ui.press(KEYS.enter);
         expect(ui.screen()).toContain("Não dá para colocar: ocupada.");
         await ui.press(...Array<string>(6).fill(KEYS.up), ...Array<string>(6).fill(KEYS.left));
         expect(ui.screen()).toContain("Cursor: coluna 0, linha 0");
+    });
+});
+
+describe("tipos de torre", () => {
+    it("escolhe o tipo pelas teclas numéricas e coloca o tipo escolhido", async () => {
+        const ui = await open({ startingMoney: 1000 });
+        expect(ui.screen()).toContain("▸ [1] P Pulso $50");
+        await ui.press("2");
+        expect(ui.screen()).toContain("▸ [2] M Marreta $90");
+        expect(ui.screen()).not.toContain("▸ [1]");
+        await ui.press(KEYS.enter, KEYS.right, "3", KEYS.enter);
+        expect(mapRows(ui.screen())[2].slice(3, 5)).toBe("MN");
+        expect(ui.screen()).toContain("Névoa nível 1/3");
+        expect(ui.screen()).toContain("Velocidade do alvo: 50 → 40%");
+        await ui.press("9");
+        expect(ui.screen()).toContain("▸ [3] N Névoa $70");
+    });
+
+    it("mostra cada tipo de inimigo com seu símbolo", async () => {
+        const base = classicConfig().enemies;
+        const simbolos = { faisca: "*", casca: "@", bloco: "#" } as const;
+        for (const type of ["faisca", "casca", "bloco"] as const) {
+            const ui = await open({
+                enemies: { ...base, errante: { ...base.errante, minWave: 99 }, [type]: { ...base[type], minWave: 1 } },
+            });
+            await ui.tick(1);
+            expect(mapRows(ui.screen())[1][0]).toBe(simbolos[type]);
+            expect(ui.screen()).toContain(`${simbolos[type]} ${base[type].name} x8`);
+        }
     });
 });
 

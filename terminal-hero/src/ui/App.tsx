@@ -4,6 +4,8 @@ import { nextSeed } from "../core/rng";
 import type { TdEngine, TdSnapshot } from "../core/tdEngine";
 import { Hud } from "./Hud";
 import { MapView } from "./MapView";
+import { Shop } from "./Shop";
+import { TOWER_KEYS } from "./theme";
 import { TowerPanel } from "./TowerPanel";
 import { useTdEngine } from "./useTdEngine";
 
@@ -24,6 +26,7 @@ export function App({ engine }: { engine: TdEngine }) {
     const { isRawModeSupported } = useStdin();
     const snapshot = useTdEngine(engine);
     const [cursor, setCursor] = useState({ x: 3, y: 2 });
+    const [towerType, setTowerType] = useState(TOWER_KEYS[0]);
     const [message, setMessage] = useState("");
 
     const move = (dx: number, dy: number) => {
@@ -43,8 +46,11 @@ export function App({ engine }: { engine: TdEngine }) {
             else if (key.leftArrow) move(-1, 0);
             else if (key.rightArrow) move(1, 0);
             else if (key.return) {
-                const result = engine.placeTower(cursor.x, cursor.y);
+                const result = engine.placeTower(cursor.x, cursor.y, towerType);
                 setMessage(result.ok ? "Torre colocada." : `Não dá para colocar: ${result.reason}.`);
+            } else if (TOWER_KEYS[Number(input) - 1]) {
+                setTowerType(TOWER_KEYS[Number(input) - 1]);
+                setMessage("");
             } else if (input === "u") {
                 const result = engine.upgradeTower(cursor.x, cursor.y);
                 setMessage(result.ok ? "Torre melhorada." : `Não dá para melhorar: ${result.reason}.`);
@@ -64,7 +70,10 @@ export function App({ engine }: { engine: TdEngine }) {
             <Hud snapshot={snapshot} />
             <Box>
                 <MapView snapshot={snapshot} cursor={cursor} />
-                <TowerPanel tower={selected} money={snapshot.money} />
+                <Box flexDirection="column" marginLeft={1} width={44}>
+                    <Shop shop={snapshot.shop} selected={towerType} money={snapshot.money} />
+                    <TowerPanel tower={selected} money={snapshot.money} />
+                </Box>
             </Box>
             <Text bold={statusColor !== undefined} color={statusColor}>
                 {statusText(snapshot)}
@@ -73,7 +82,7 @@ export function App({ engine }: { engine: TdEngine }) {
                 Cursor: coluna {cursor.x}, linha {cursor.y}
                 {message && ` · ${message}`}
             </Text>
-            <Text dimColor>[setas] mover [enter] torre [u] melhorar [v] vender</Text>
+            <Text dimColor>[setas] mover [1-3] tipo [enter] colocar [u] melhorar [v] vender</Text>
             <Text dimColor>[espaço] pausar [r] nova partida [q] sair</Text>
         </Box>
     );

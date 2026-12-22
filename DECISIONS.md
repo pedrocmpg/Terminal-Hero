@@ -23,6 +23,16 @@ Registro do que ficou em aberto nos pedidos e foi decidido durante a implementa�
 - **Melhorar e vender com o jogo pausado** é permitido, como colocar. Depois da derrota, não.
 - **Seleção:** a torre selecionada é a que está sob o cursor, sem modo de seleção separado.
 
+## Etapa 5 — tipos de torre e de inimigo
+
+- **Três torres:** Pulso (a torre básica das etapas anteriores, que já era rápida e de alcance curto), Marreta (pesada, longa e lenta) e Névoa (controle).
+- **Névoa atinge todos no alcance.** Se mirasse só no mais avançado, atrasaria sempre o mesmo inimigo.
+- **Lentidão não acumula:** vale a mais forte, com a duração renovada. Evita parar inimigos empilhando Névoas.
+- **Casca é o inimigo que "exige outra resposta":** armadura fixa por disparo, com dano mínimo de 1. Muitos tiros fracos quase não a machucam; golpes pesados ou torres melhoradas, sim.
+- **Velocidade em centésimos de casa por tick**, em inteiros, para a lentidão ser exata e reproduzível.
+- **Todo inimigo que chega tira 1 da base**, qualquer que seja o tipo.
+- **Símbolos:** torres são letras (a inicial do nome) e inimigos são sinais, para distinguir mesmo sem cor. O símbolo não muda com o nível; o nível aparece no painel.
+
 ## Testes
 
 - **Testes da etapa 2:** todas as asserções foram mantidas. Mudou só a construção: `new TdEngine(...)` virou `classicMatch(...)`, que fixa os valores e a onda única da etapa 2. Sem isso, "vitória após a onda única" não existiria mais e cada ajuste de balanceamento quebraria os testes de regra.
